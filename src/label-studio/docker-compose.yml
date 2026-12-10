@@ -1,0 +1,135 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official Label Studio image
+    # (heartexlabs/label-studio on Docker Hub,
+    # the project's own image), version-pinned
+    # to the 1.23.2 tag for amd64 and arm64
+    # (verified from the registry index), not
+    # latest. The image is bundled unmodified.
+    # Label Studio labels text, image, audio
+    # and other data for machine learning: the
+    # web UI and API are served from this one
+    # HTTP port in a single container. No
+    # external database is used: the embedded
+    # SQLite database and uploaded files live
+    # in the TOS data folder. Label Studio is
+    # Apache-2.0 licensed; the Label Studio
+    # name belongs to its respective owners
+    # (see the .lang, disclosed in all 26
+    # languages).
+    image: heartexlabs/label-studio:1.23.2
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # The TOS data folder is mounted at
+    # /label-studio/data (the image's own
+    # LABEL_STUDIO_BASE_DATA_DIR). It holds
+    # the SQLite database, uploaded files,
+    # the generated SECRET_KEY file (.env)
+    # and the generated admin password
+    # (admin-password.txt, mode 600, see
+    # below). An empty folder is safe: first
+    # start migrates the database and creates
+    # the admin account (verified live). Keep
+    # the folder private: it holds all data
+    # and the admin password. Deleting the
+    # app data folder deletes all of it.
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/label-studio/data
+    # HTTP port only (8080 inside the
+    # container, the image's own port): the
+    # web UI and API are served from this one
+    # port. No other port is published.
+    ports:
+      - "18252:8080"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      # Open sign-up is disabled: new users
+      # can only join with an admin invite
+      # link. The admin account itself is
+      # created by the wrapper below.
+      - LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK=true
+      # No analytics, telemetry or error
+      # reports leave the NAS: upstream
+      # defaults collect analytics, check PyPI
+      # for a newer version and report errors
+      # to Sentry, so all are turned off
+      # explicitly here (empty Sentry DSNs
+      # disable Sentry; verified in the
+      # upstream settings code). Only ML
+      # backends or cloud storage that the
+      # user configures would be contacted.
+      - LABEL_STUDIO_COLLECT_ANALYTICS=false
+      - LABEL_STUDIO_LATEST_VERSION_CHECK=false
+      - LABEL_STUDIO_SENTRY_DSN=
+      - LABEL_STUDIO_FRONTEND_SENTRY_DSN=
+    # user: "0:0" is DELIBERATE and required
+    # for first start: the wrapper below must
+    # generate the admin password in the TOS
+    # data folder and chown that folder to
+    # the image's unprivileged user 1001; it
+    # then drops privileges (the image has no
+    # named user or setpriv, so the drop uses
+    # python3 setuid) and the server itself
+    # runs as uid 1001, the image's own USER.
+    # This root-start reason is disclosed in
+    # the .lang and in the listing Remarks.
+    user: "0:0"
+    # No credential or key is packaged. This
+    # wrapper generates a random admin
+    # password on first start, saves it in
+    # the TOS data folder as
+    # admin-password.txt (mode 600), exports
+    # it with the fixed admin login
+    # admin@localhost on every start (upstream
+    # creates that account on first start and
+    # leaves it unchanged afterwards, so
+    # change the password in the web UI, not
+    # by editing the file), and only then
+    # execs the upstream entrypoint as uid
+    # 1001. Third-party API disclosure: this
+    # package makes no third-party API calls
+    # and sends no analytics, telemetry or
+    # error reports (disabled above); only ML
+    # backends or cloud storage configured by
+    # the user would be contacted. Everything
+    # runs over plain HTTP without encryption
+    # -- trusted LAN only, never expose it to
+    # the internet (see the .lang, disclosed
+    # in all 26 languages).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /label-studio/data
+        if [ ! -s /label-studio/data/admin-password.txt ]; then
+          head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n' > /label-studio/data/admin-password.txt
+          chmod 600 /label-studio/data/admin-password.txt
+        fi
+        LABEL_STUDIO_USERNAME=admin@localhost
+        LABEL_STUDIO_PASSWORD=$(cat /label-studio/data/admin-password.txt)
+        export LABEL_STUDIO_USERNAME LABEL_STUDIO_PASSWORD
+        chown -R 1001:0 /label-studio/data
+        cd /label-studio
+        exec python3 -c 'import os; os.setgroups([]); os.setgid(0); os.setuid(1001); os.execv("/bin/bash", ["bash", "./deploy/docker-entrypoint.sh", "label-studio", "--no-browser"])'
+    healthcheck:
+      # HTTP probe of the login page with the
+      # image's own curl: /user/login/ answers
+      # 200 once the server is up. Proxy
+      # variables are unset first so the probe
+      # always goes directly to loopback.
+      # Verified live from a sidecar: exit 0
+      # against the running server, exit 1
+      # against a wrong port.
+      test: ["CMD-SHELL", "unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; curl -fsS -o /dev/null http://127.0.0.1:8080/user/login/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+x-app-meta:
+  web:
+    port: 18252
+    protocol: http
