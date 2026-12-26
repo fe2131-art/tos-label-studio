@@ -1,9 +1,10 @@
 # label-studio for TOS 7 (TerraMaster App Center package)
 
-A TOS 7 Docker application package for label-studio 1.23.2,
+A TOS 7 Docker application package for label-studio 1.23.2-1,
 packaged unmodified from the official upstream Docker image.
 Official site: https://github.com/HumanSignal/label-studio
 Help / documentation: https://labelstud.io/guide/
+Source repository: https://github.com/fe2131-art/tos-label-studio
 Publisher: fe2131-art
 
 ## Package contents
@@ -18,7 +19,7 @@ licence text (`upstream-LICENSE.txt`).
 
 ## Privacy policy
 
-Privacy policy: this package stores all application data only in its TOS data folder on this NAS. The packager collects no personal data, and no data is shared with third parties except as stated in the third-party API disclosure below. Data is retained until the user deletes it in the application or uninstalls with data deletion; users can access, correct and delete their data through the application and the NAS file manager, which is also the deletion channel. Security measures: keep the NAS and this application updated and use it on a trusted network as described above. Licence: packaged unmodified from the official upstream Docker image under the Apache-2.0 licence; the full licence text is in the public source repository (upstream-LICENSE.txt) and all trademarks belong to their owners. Third-party API disclosure: this package makes no third-party API calls and sends no analytics, telemetry or error reports (all disabled); only ML backends or cloud storage configured by the user would be contacted. Root-start exemption: the wrapper must start as root to generate the admin password in the TOS data folder and chown it to uid 1001; it then drops privileges and the server runs as the unprivileged user 1001 (the image's own USER).
+Privacy policy: this package stores all application data only in its TOS data folder on this NAS. The packager collects no personal data. Retention period: data is retained only until the user deletes it in the application or uninstalls with data deletion; nothing is retained by the packager. User rights: users can access, correct and delete all of their data at any time through the application and the NAS file manager. Deletion channel: delete the data in the application, remove the app data folder in the NAS file manager, or uninstall with data deletion. Third-party sharing: no data is shared with third parties except as stated in the third-party API disclosure below, and the data actually sent at runtime is limited to what that disclosure states. Security measures: keep the NAS and this application updated, protect the NAS account with a strong password, and use the application on a trusted network as described above. Privacy policy URL: https://github.com/fe2131-art/tos-label-studio#privacy-policy Licence: packaged unmodified from the official upstream Docker image under the Apache-2.0 licence; the full licence text and attribution are in the public source repository https://github.com/fe2131-art/tos-label-studio (upstream-LICENSE.txt) and all trademarks belong to their owners. Third-party API disclosure: this package makes no third-party API calls and sends no analytics, telemetry or error reports (all disabled); only ML backends or cloud storage configured by the user would be contacted. Sentry is disabled at runtime with empty DSNs; the upstream hard-coded DSNs in the image are never used. The admin password is generated on first start. Trivy scan (v0.77.0, 2026-12-27) of the shipped image finds 107 distinct CVEs (HIGH 91, CRITICAL 16); all have fixed versions upstream but 1.23.2 is the latest stable release, so only an upstream image rebuild can fix them.
 
 ## Licence
 
@@ -29,4 +30,4 @@ trademarks belong to their owners.
 
 ## Third-party API disclosure
 
-Third-party API disclosure: this package makes no third-party API calls and sends no analytics, telemetry or error reports (all disabled); only ML backends or cloud storage configured by the user would be contacted.
+Third-party API disclosure: this package makes no third-party API calls and sends no analytics, telemetry or error reports (all disabled); only ML backends or cloud storage configured by the user would be contacted. Sentry is disabled at runtime with empty DSNs; the upstream hard-coded DSNs in the image are never used. The admin password is generated on first start. Trivy scan (v0.77.0, 2026-12-27) of the shipped image finds 107 distinct CVEs (HIGH 91, CRITICAL 16); all have fixed versions upstream but 1.23.2 is the latest stable release, so only an upstream image rebuild can fix them.
